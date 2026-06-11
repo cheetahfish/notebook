@@ -1278,6 +1278,40 @@ async function syncNow() {
   syncing = false;
 }
 
+function applyRemote(remote) {
+  const merged = mergeNotebooks(remote, data);
+  const before = JSON.stringify(data);
+  const after = JSON.stringify(merged);
+  if (after === before) return;
+  localStorage.setItem(KEY, after);
+  data = load();
+  applyPrefs();
+  if (document.getElementById('view-pages').style.display !== 'none') render();
+  else updateRibbons();
+  if (document.getElementById('view-back').style.display !== 'none') renderPocket();
+  queueSync();
+}
+
+let rtStarted = false;
+function startRealtime() {
+  if (rtStarted || !syncConfigured()) return;
+  rtStarted = true;
+  const sc = document.createElement('script');
+  sc.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
+  sc.onload = () => {
+    try {
+      const sb = window.supabase.createClient(sync.url, sync.anon);
+      sb.channel('notebook-live')
+        .on('postgres_changes',
+          { event: '*', schema: 'public', table: 'notebook', filter: 'id=eq.' + sync.key },
+          payload => { if (payload.new && payload.new.data) applyRemote(payload.new.data); })
+        .subscribe(status => { if (status === 'SUBSCRIBED') setSyncStatus('live'); });
+    } catch (e) { rtStarted = false; }
+  };
+  sc.onerror = () => { rtStarted = false; };
+  document.head.appendChild(sc);
+}
+
 document.getElementById('fSyncConnect').onclick = async () => {
   const url = document.getElementById('fSyncUrl').value.trim().replace(/\/+$/, '');
   const anon = document.getElementById('fSyncAnon').value.trim();
@@ -1298,6 +1332,7 @@ document.getElementById('fSyncConnect').onclick = async () => {
     document.getElementById('syncStatus').textContent === 'synced'
       ? 'connected — copy the notebook key to your other devices'
       : 'could not reach the project — check the URL and key';
+  startRealtime();
 };
 document.getElementById('fSyncOff').onclick = () => {
   sync = {};
@@ -1370,7 +1405,7 @@ window.addEventListener('beforeunload', () => {
 applyPrefs();
 const hasInk = Object.keys(data.days).some(k => data.days[k].length) || data.pocket.length > 0;
 show(hasInk ? 'pages' : 'front');
-if (syncConfigured()) syncNow();
+if (syncConfigured()) { syncNow(); startRealtime(); }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) syncNow(); });
 window.addEventListener('focus', () => syncNow());
 </script>
