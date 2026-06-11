@@ -16,6 +16,7 @@
     --done: #b3b0a7;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   body {
     background: radial-gradient(ellipse at 50% 20%, #ece8de, #ddd7c9);
     min-height: 100vh;
@@ -193,10 +194,13 @@
 
   ul { list-style: none; }
   li.item {
-    display: flex; align-items: center; gap: 10px;
+    display: flex; align-items: flex-start; gap: 10px;
     min-height: 32px; line-height: 32px;
     font-size: 16px;
   }
+  li.item .tick { margin-top: 7px; }
+  #sheet.paper-plain li.item .tick { margin-top: 4px; }
+  li.item .del { line-height: inherit; }
   #sheet.paper-grid li.item, #sheet.paper-dots li.item, #sheet.paper-plain li.item {
     border-bottom: 1px solid var(--line);
     padding: 3px 0;
@@ -423,6 +427,8 @@
     .edge { opacity: .45; }
     .ribbon { font-size: 12px; padding: 14px 13px 17px; }
     .tick { width: 22px; height: 22px; min-width: 22px; }
+    li.item .tick { margin-top: 5px; }
+    #search, #pocketAdd, .text input, .slip .text input { font-size: 16px; }
   }
 </style>
 </head>
