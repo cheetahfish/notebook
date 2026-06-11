@@ -380,7 +380,9 @@
     padding: 6px 9px; background: #fff; color: var(--ink); outline: none;
   }
   .field input[type=text] + input[type=text] { margin-top: 8px; }
-  .sync-status { font-size: 12px; font-style: italic; color: var(--muted); align-self: center; }
+  .sync-status { font-size: 12px; font-style: italic; color: var(--muted); align-self: center; display: inline-flex; align-items: center; gap: 5px; }
+  .sync-status .dot { width: 7px; height: 7px; border-radius: 50%; background: #8aa896; }
+  .sync-status .dot.off { background: #c2814f; }
   .field textarea { resize: vertical; min-height: 60px; }
   .swatches { display: flex; gap: 10px; flex-wrap: wrap; }
   .swatch {
@@ -1198,15 +1200,39 @@ try { sync = JSON.parse(localStorage.getItem(SYNCKEY)) || {}; } catch { sync = {
 function saveSync() { localStorage.setItem(SYNCKEY, JSON.stringify(sync)); }
 function syncConfigured() { return !!(sync.url && sync.anon && sync.key); }
 
-let syncTimer = null, syncing = false;
-function setSyncStatus(t) {
+let syncTimer = null, syncing = false, lastSyncState = '';
+function setSyncStatus(state) {
+  lastSyncState = state;
   const el = document.getElementById('syncStatus');
-  if (el) el.textContent = t;
+  if (!el) return;
+  if (state === 'ok') {
+    el.innerHTML = '<span class="dot" title="up to date"></span>';
+  } else if (state === 'offline') {
+    el.innerHTML = '<span class="dot off"></span>offline';
+    el.title = 'no connection — changes are saved on this device';
+  } else {
+    el.innerHTML = '';
+    el.title = '';
+  }
 }
 function queueSync() {
   if (!syncConfigured()) return;
   clearTimeout(syncTimer);
-  syncTimer = setTimeout(syncNow, 1500);
+  syncTimer = setTimeout(syncNow, 4000);
+}
+
+function stableStr(nb) {
+  const days = {};
+  Object.keys(nb.days || {}).sort().forEach(k => {
+    const arr = (nb.days[k] || []).slice().sort((x, y) => x.id < y.id ? -1 : 1);
+    if (arr.length) days[k] = arr;
+  });
+  const pocket = (nb.pocket || []).slice().sort((x, y) => x.id < y.id ? -1 : 1);
+  return JSON.stringify({ days, pocket, prefs: nb.prefs || null, tombs: nb.tombs || {}, lastBackup: nb.lastBackup || 0 });
+}
+function userIsTyping() {
+  const ae = document.activeElement;
+  return !!(ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA') && ae.value && ae.value.trim());
 }
 
 function mergeNotebooks(a, b) {
@@ -1258,20 +1284,11 @@ async function pushRemote() {
 async function syncNow() {
   if (!syncConfigured() || syncing) return;
   syncing = true;
-  setSyncStatus('syncing…');
   try {
     const remote = await pullRemote();
-    if (remote) {
-      const merged = mergeNotebooks(remote, data);
-      localStorage.setItem(KEY, JSON.stringify(merged));
-      data = load();
-      applyPrefs();
-      if (document.getElementById('view-pages').style.display !== 'none') render();
-      else updateRibbons();
-      if (document.getElementById('view-back').style.display !== 'none') renderPocket();
-    }
-    await pushRemote();
-    setSyncStatus('synced');
+    if (remote) applyRemote(remote);
+    if (!remote || stableStr(remote) !== stableStr(data)) await pushRemote();
+    setSyncStatus('ok');
   } catch (err) {
     setSyncStatus('offline');
   }
@@ -1280,16 +1297,15 @@ async function syncNow() {
 
 function applyRemote(remote) {
   const merged = mergeNotebooks(remote, data);
-  const before = JSON.stringify(data);
-  const after = JSON.stringify(merged);
-  if (after === before) return;
-  localStorage.setItem(KEY, after);
+  if (stableStr(merged) === stableStr(data)) return false;
+  localStorage.setItem(KEY, JSON.stringify(merged));
   data = load();
+  if (userIsTyping()) return true;   // merge silently; the page catches up on the next interaction
   applyPrefs();
   if (document.getElementById('view-pages').style.display !== 'none') render();
   else updateRibbons();
   if (document.getElementById('view-back').style.display !== 'none') renderPocket();
-  queueSync();
+  return true;
 }
 
 let rtStarted = false;
@@ -1304,8 +1320,12 @@ function startRealtime() {
       sb.channel('notebook-live')
         .on('postgres_changes',
           { event: '*', schema: 'public', table: 'notebook', filter: 'id=eq.' + sync.key },
-          payload => { if (payload.new && payload.new.data) applyRemote(payload.new.data); })
-        .subscribe(status => { if (status === 'SUBSCRIBED') setSyncStatus('live'); });
+          payload => {
+            if (!payload.new || !payload.new.data) return;
+            applyRemote(payload.new.data);
+            if (stableStr(data) !== stableStr(payload.new.data)) queueSync();
+          })
+        .subscribe(status => { if (status === 'SUBSCRIBED') setSyncStatus('ok'); });
     } catch (e) { rtStarted = false; }
   };
   sc.onerror = () => { rtStarted = false; };
@@ -1329,7 +1349,7 @@ document.getElementById('fSyncConnect').onclick = async () => {
   document.getElementById('syncInfo').textContent = 'connecting…';
   await syncNow();
   document.getElementById('syncInfo').textContent =
-    document.getElementById('syncStatus').textContent === 'synced'
+    lastSyncState === 'ok'
       ? 'connected — copy the notebook key to your other devices'
       : 'could not reach the project — check the URL and key';
   startRealtime();
