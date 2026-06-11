@@ -1,0 +1,1378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Daily to do</title>
+<style>
+  :root {
+    --cover: #3f5a4c;
+    --cover-dark: #314a3e;
+    --tint: #faf5e9;
+    --ink: #2b2a27;
+    --muted: #9b988f;
+    --line: #e3ddcf;
+    --accent: #4a6b5d;
+    --done: #b3b0a7;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: radial-gradient(ellipse at 50% 20%, #ece8de, #ddd7c9);
+    min-height: 100vh;
+    font-family: Georgia, 'Times New Roman', serif;
+    color: var(--ink);
+    display: flex;
+    justify-content: center;
+    padding: 36px 16px 60px;
+  }
+  .book {
+    width: 100%;
+    max-width: 540px;
+    position: relative;
+    perspective: 1800px;
+  }
+
+  /* ===== PAGE FLIP ===== */
+  .view { transform-origin: left center; backface-visibility: hidden; }
+  .flip-out-fwd  { animation: outFwd .18s ease-in forwards; }
+  .flip-in-fwd   { animation: inFwd .25s ease-out; }
+  .flip-out-back { animation: outBack .18s ease-in forwards; }
+  .flip-in-back  { animation: inBack .25s ease-out; }
+  @keyframes outFwd  { from { transform: rotateY(0); opacity: 1; } to { transform: rotateY(-75deg); opacity: .5; } }
+  @keyframes inFwd   { from { transform: rotateY(55deg); opacity: .5; } to { transform: rotateY(0); opacity: 1; } }
+  @keyframes outBack { from { transform: rotateY(0); opacity: 1; } to { transform: rotateY(55deg); opacity: .5; } }
+  @keyframes inBack  { from { transform: rotateY(-75deg); opacity: .5; } to { transform: rotateY(0); opacity: 1; } }
+
+  /* ===== COVERS ===== */
+  .cover {
+    min-height: 78vh;
+    border-radius: 6px 18px 18px 6px;
+    background:
+      linear-gradient(105deg, rgba(255,255,255,.10), transparent 40%),
+      linear-gradient(to right, var(--cover-dark) 0 14px, transparent 14px),
+      linear-gradient(160deg, var(--cover), var(--cover-dark));
+    box-shadow: 0 18px 40px rgba(60,50,30,.35), inset 0 1px 0 rgba(255,255,255,.15);
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    user-select: none;
+  }
+  .cover::before {           /* stitching */
+    content: '';
+    position: absolute;
+    inset: 14px 14px 14px 26px;
+    border: 1.5px dashed rgba(255,255,255,.22);
+    border-radius: 4px 12px 12px 4px;
+    pointer-events: none;
+  }
+  .cover .emblem {
+    font-size: 34px;
+    color: rgba(255,255,255,.75);
+    margin-bottom: 18px;
+    text-shadow: 0 1px 1px rgba(0,0,0,.4);
+  }
+  .cover h1 {
+    font-size: 30px;
+    font-weight: normal;
+    letter-spacing: 2px;
+    color: rgba(255,255,255,.92);
+    text-shadow: 0 1px 2px rgba(0,0,0,.45);
+    text-align: center;
+    padding: 0 40px;
+  }
+  .cover .hint {
+    margin-top: 26px;
+    font-size: 13px;
+    font-style: italic;
+    color: rgba(255,255,255,.45);
+  }
+  .cover .initials {
+    position: absolute;
+    bottom: 26px; left: 44px;
+    font-size: 14px;
+    letter-spacing: 3px;
+    color: rgba(255,255,255,.5);
+  }
+  .cover .back-msg {
+    font-size: 15px;
+    font-style: italic;
+    color: rgba(255,255,255,.75);
+    text-align: center;
+    max-width: 70%;
+    line-height: 1.7;
+    white-space: pre-wrap;
+  }
+  .cover-links {
+    display: flex;
+    justify-content: center;
+    gap: 24px;
+    margin-top: 14px;
+  }
+  .cover-links button {
+    background: none; border: none; cursor: pointer;
+    font: inherit; font-size: 13px; font-style: italic;
+    color: #8a8475; text-decoration: underline;
+  }
+  .cover-links button:hover { color: var(--ink); }
+
+  /* ===== PAGES ===== */
+  #view-pages {
+    background:
+      linear-gradient(to right, rgba(0,0,0,.07), transparent 26px),
+      var(--tint);
+    border-radius: 4px 14px 14px 4px;
+    box-shadow: 0 18px 40px rgba(60,50,30,.3);
+    min-height: 78vh;
+    padding: 58px 30px 48px 38px;
+    position: relative;
+  }
+  .page-top { display: flex; justify-content: center; margin-bottom: 2px; }
+  h2#title { font-size: 21px; font-weight: normal; }
+  .sub { color: var(--muted); font-size: 13px; font-style: italic; margin-bottom: 16px; text-align: center; }
+
+  #search {
+    width: 100%;
+    border: none; border-bottom: 1px solid var(--line);
+    background: transparent; font: inherit; font-size: 14px;
+    color: var(--ink); padding: 6px 2px; margin-bottom: 18px; outline: none;
+  }
+  #search::placeholder { color: var(--muted); font-style: italic; }
+
+  /* review = sticky note */
+  .review {
+    background: #fbf0c4;
+    box-shadow: 0 3px 8px rgba(90,80,40,.25);
+    transform: rotate(-.6deg);
+    padding: 14px 16px;
+    margin: 4px 6px 26px 0;
+  }
+  .review h3 {
+    font-size: 13px; font-weight: normal; font-style: italic;
+    color: #8c7f4e; margin-bottom: 10px;
+  }
+  .review-item {
+    display: flex; align-items: center; gap: 8px;
+    padding: 4px 0; font-size: 15px; flex-wrap: wrap;
+  }
+  .review-item .rtext { flex: 1; min-width: 120px; }
+  .review-item .rdate { color: #a39657; font-size: 12px; }
+  .review-item button {
+    background: rgba(255,255,255,.5); border: 1px solid #e0d49a; border-radius: 4px;
+    cursor: pointer; font: inherit; font-size: 12px;
+    color: #6b6240; padding: 2px 8px;
+  }
+  .review-item button:hover { border-color: var(--accent); color: var(--accent); }
+  .older-head { display: flex; align-items: center; gap: 8px; margin: 8px 0 2px; }
+  .older-toggle { background: none; border: none; cursor: pointer; font: inherit; font-size: 13px; font-style: italic; color: #8c7f4e; padding: 2px 0; }
+  .older-toggle:hover { color: var(--ink); }
+  .older-note { font-size: 12px; font-style: italic; color: #8c7f4e; margin: 4px 0 2px; }
+  .review-tip { font-size: 12px; font-style: italic; color: #8c7f4e; border-top: 1px dashed #e0d49a; margin-top: 10px; padding-top: 8px; }
+  .rdate.stale { color: #a8523c; }
+  .rpick { font: inherit; font-size: 11px; border: 1px solid #e0d49a; border-radius: 4px; background: rgba(255,255,255,.5); color: #6b6240; padding: 1px 4px; }
+
+  /* paper sheet */
+  #sheet { min-height: 384px; cursor: text; }
+  #sheet.paper-lined {
+    background-image:
+      linear-gradient(to right, transparent 30px, rgba(193,96,96,.35) 30px, rgba(193,96,96,.35) 31px, transparent 31px),
+      repeating-linear-gradient(to bottom, transparent 0 31px, rgba(100,140,170,.28) 31px 32px);
+    padding-left: 42px;
+  }
+  #sheet.paper-grid {
+    background-image:
+      repeating-linear-gradient(to bottom, transparent 0 23px, rgba(110,140,165,.2) 23px 24px),
+      repeating-linear-gradient(to right, transparent 0 23px, rgba(110,140,165,.2) 23px 24px);
+  }
+  #sheet.paper-dots {
+    background-image: radial-gradient(rgba(100,110,120,.3) 1px, transparent 1.4px);
+    background-size: 22px 22px;
+  }
+
+  ul { list-style: none; }
+  li.item {
+    display: flex; align-items: center; gap: 10px;
+    min-height: 32px; line-height: 32px;
+    font-size: 16px;
+  }
+  #sheet.paper-grid li.item, #sheet.paper-dots li.item, #sheet.paper-plain li.item {
+    border-bottom: 1px solid var(--line);
+    padding: 3px 0;
+  }
+  #sheet.paper-plain li.item { line-height: 1.5; min-height: 0; }
+  .tick {
+    width: 18px; height: 18px; min-width: 18px;
+    border: 1.5px solid var(--muted); border-radius: 50%;
+    background: none; cursor: pointer; position: relative;
+  }
+  .tick.checked { border-color: var(--accent); background: var(--accent); }
+  .tick.checked::after {
+    content: '✓'; color: #fff; font-size: 11px; line-height: 1;
+    position: absolute; top: 50%; left: 50%; transform: translate(-50%, -52%);
+  }
+  .text { flex: 1; cursor: text; word-break: break-word; }
+  li.done .text, li.dropped .text { text-decoration: line-through; color: var(--done); }
+  li.dropped .tick { border-style: dashed; cursor: pointer; }
+  li.dropped .text { text-decoration-style: wavy; opacity: .65; }
+  li.moved .text { color: var(--done); }
+  li.moved .text::after { content: ' →'; color: var(--muted); }
+  li.moved .tick { visibility: hidden; }
+  .del {
+    background: none; border: none; cursor: pointer;
+    color: transparent; font-size: 15px; padding: 0 4px;
+  }
+  li.item:hover .del { color: var(--muted); }
+  .del:hover { color: var(--ink) !important; }
+  .text input {
+    width: 100%; font: inherit; border: none; outline: none;
+    background: transparent; color: var(--ink); padding: 0;
+  }
+  #add {
+    width: 100%; border: none; background: transparent;
+    font: inherit; font-size: 16px; color: var(--ink);
+    height: 32px; line-height: 32px;
+    padding-left: 28px; outline: none;
+  }
+  #add::placeholder { color: var(--muted); font-style: italic; }
+  .empty { color: var(--muted); font-style: italic; font-size: 14px; line-height: 32px; padding-left: 28px; }
+
+  .results .day-group { margin-bottom: 18px; }
+  .results .day-head {
+    font-size: 13px; color: var(--accent); cursor: pointer;
+    font-style: italic; margin-bottom: 4px;
+  }
+  .results .day-head:hover { text-decoration: underline; }
+
+  /* page edges = flip zones */
+  .edge {
+    position: absolute; top: 0; bottom: 0; width: 38px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; opacity: .25; transition: opacity .15s; z-index: 2;
+  }
+  .edge.left  { left: 0;  border-radius: 4px 0 0 4px;  background: linear-gradient(to right, rgba(0,0,0,.06), transparent); }
+  .edge.right { right: 0; border-radius: 0 14px 14px 0; background: linear-gradient(to left, rgba(0,0,0,.06), transparent); }
+  .edge:hover { opacity: 1; }
+  .edge span { color: var(--muted); font-size: 24px; }
+  /* ribbons = jump between book parts */
+  .ribbon {
+    position: absolute; top: -4px;
+    border: none; cursor: pointer; z-index: 4;
+    font-family: inherit; font-size: 11px; letter-spacing: .6px; font-style: normal;
+    color: rgba(255,255,255,.92);
+    padding: 12px 11px 15px;
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - 7px), 50% 100%, 0 calc(100% - 7px));
+    transition: padding-bottom .12s;
+  }
+  .ribbon:hover { padding-bottom: 21px; }
+  .r-cover  { background: linear-gradient(to bottom, var(--cover), var(--cover-dark)); }
+  .r-pocket { background: linear-gradient(to bottom, #c9a86b, #b08c4f); color: rgba(50,38,15,.85); }
+  .pos-l1 { left: 34px; }
+  .pos-r1 { right: 30px; }
+  .pos-r2 { right: 84px; }
+
+  /* string page-marker = where today is */
+  .marker { position: absolute; background: linear-gradient(105deg, #b65c44, #93482f); }
+  .marker.drape {
+    top: -6px; right: 118px; width: 20px; height: 70px;
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 10px), 0 100%);
+    box-shadow: 2px 3px 5px rgba(0,0,0,.18);
+    pointer-events: none; z-index: 3;
+  }
+  button.marker { border: none; cursor: pointer; z-index: 5; padding: 0; }
+  .marker.tail {
+    bottom: -26px; width: 18px; height: 34px;
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 8px), 0 100%);
+    box-shadow: 0 2px 4px rgba(0,0,0,.25);
+    transition: height .12s, bottom .12s;
+  }
+  .marker.tail:hover { height: 42px; bottom: -32px; }
+  .tail-r { right: 96px; }
+  .tail-l { left: 96px; }
+  .add-hint {
+    font-size: 11px; font-style: italic; color: var(--muted);
+    opacity: 0; transition: opacity .15s; padding-left: 28px; margin-top: 2px;
+  }
+  #add:focus + .add-hint { opacity: .65; }
+
+  /* ===== POCKET (inside back cover) ===== */
+  .cover.back {
+    cursor: default;
+    justify-content: flex-start;
+    align-items: stretch;
+    padding: 44px 50px 30px;
+  }
+  .pocket {
+    background: linear-gradient(165deg, #e3cfa3, #d3ba86);
+    border-radius: 6px;
+    padding: 18px 20px 20px;
+    box-shadow: 0 6px 16px rgba(0,0,0,.3), inset 0 1px 0 rgba(255,255,255,.4);
+    position: relative;
+    margin-top: 4px;
+  }
+  .pocket::before {
+    content: '';
+    position: absolute; inset: 8px;
+    border: 1.5px dashed rgba(90,70,40,.35);
+    border-radius: 4px;
+    pointer-events: none;
+  }
+  .pocket h3 { font-size: 16px; font-weight: normal; letter-spacing: 1px; color: #5d4c2e; }
+  .pocket-note { font-size: 12px; font-style: italic; color: #7d6a45; margin-bottom: 10px; }
+  .pocket-flash { font-size: 12px; font-style: italic; color: #4a6b5d; opacity: 0; transition: opacity .3s; }
+  .pocket-flash.on { opacity: 1; }
+  .slip {
+    background: #fffdf4;
+    box-shadow: 0 2px 5px rgba(60,50,20,.25);
+    padding: 7px 10px;
+    margin: 8px 0;
+    display: flex; align-items: center; gap: 8px;
+    font-size: 15px;
+  }
+  .slip:nth-child(odd) { transform: rotate(-.5deg); }
+  .slip:nth-child(even) { transform: rotate(.4deg); }
+  .slip .text { flex: 1; cursor: text; word-break: break-word; }
+  .slip .act {
+    background: none; border: 1px solid #e0d8c0; border-radius: 4px;
+    cursor: pointer; font: inherit; font-size: 12px;
+    color: #6b6240; padding: 2px 8px;
+  }
+  .slip .act:hover { border-color: var(--accent); color: var(--accent); }
+  #pocketAdd {
+    width: 100%; border: none; border-bottom: 1px solid rgba(90,70,40,.3);
+    background: transparent; font: inherit; font-size: 15px;
+    color: #4a3c22; padding: 8px 2px 6px; outline: none; margin-top: 6px;
+    position: relative; z-index: 1;
+  }
+  #pocketAdd::placeholder { color: #8a7550; font-style: italic; }
+  .cover.back .back-msg { margin-top: auto; padding-top: 24px; font-size: 13px; }
+
+  /* ===== CUSTOMIZE PANEL ===== */
+  #overlay {
+    position: fixed; inset: 0;
+    background: rgba(40,35,25,.45);
+    display: none;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 6vh 16px;
+    z-index: 10;
+  }
+  #overlay.open { display: flex; }
+  #panel {
+    background: #fdfbf5;
+    border-radius: 10px;
+    box-shadow: 0 20px 50px rgba(0,0,0,.35);
+    width: 100%; max-width: 420px;
+    max-height: 86vh; overflow-y: auto;
+    padding: 24px 26px 30px;
+  }
+  #panel h3 { font-size: 18px; font-weight: normal; margin-bottom: 18px; }
+  #panel .close-x {
+    float: right; background: none; border: none; cursor: pointer;
+    font-size: 16px; color: var(--muted);
+  }
+  .field { margin-bottom: 18px; }
+  .field label { display: block; font-size: 12px; font-style: italic; color: var(--muted); margin-bottom: 6px; }
+  .field input[type=text], .field textarea {
+    width: 100%; font: inherit; font-size: 15px;
+    border: 1px solid var(--line); border-radius: 5px;
+    padding: 6px 9px; background: #fff; color: var(--ink); outline: none;
+  }
+  .field input[type=text] + input[type=text] { margin-top: 8px; }
+  .sync-status { font-size: 12px; font-style: italic; color: var(--muted); align-self: center; }
+  .field textarea { resize: vertical; min-height: 60px; }
+  .swatches { display: flex; gap: 10px; flex-wrap: wrap; }
+  .swatch {
+    width: 34px; height: 34px; border-radius: 50%;
+    cursor: pointer; border: 2px solid transparent;
+    box-shadow: inset 0 -4px 8px rgba(0,0,0,.25);
+  }
+  .swatch.sel { border-color: var(--ink); }
+  .emblems { display: flex; gap: 8px; flex-wrap: wrap; }
+  .emblems button {
+    width: 38px; height: 38px; font-size: 17px;
+    background: #fff; border: 1px solid var(--line); border-radius: 6px; cursor: pointer;
+    color: var(--ink);
+  }
+  .emblems button.sel { border-color: var(--accent); background: #eef2ee; }
+  .papers { display: flex; gap: 10px; }
+  .paper-opt {
+    width: 56px; height: 64px; border: 1px solid var(--line); border-radius: 4px;
+    cursor: pointer; background-color: #fff; position: relative;
+  }
+  .paper-opt.sel { border: 2px solid var(--accent); }
+  .paper-opt span {
+    position: absolute; bottom: -18px; left: 0; right: 0;
+    font-size: 10px; color: var(--muted); text-align: center;
+  }
+  .papers { margin-bottom: 20px; }
+  .p-lined { background-image: repeating-linear-gradient(to bottom, transparent 0 7px, rgba(100,140,170,.4) 7px 8px); }
+  .p-grid { background-image: repeating-linear-gradient(to bottom, transparent 0 7px, rgba(110,140,165,.3) 7px 8px), repeating-linear-gradient(to right, transparent 0 7px, rgba(110,140,165,.3) 7px 8px); }
+  .p-dots { background-image: radial-gradient(rgba(100,110,120,.45) 1px, transparent 1.2px); background-size: 8px 8px; }
+
+  .backup-row { display: flex; gap: 10px; }
+  .bk-btn { background: #fff; border: 1px solid var(--line); border-radius: 6px; cursor: pointer; font: inherit; font-size: 13px; padding: 6px 12px; color: var(--ink); }
+  .bk-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .bk-info { font-size: 12px; font-style: italic; color: var(--muted); margin-top: 6px; }
+
+  @media (hover: none) {
+    .del { color: var(--muted); }
+    .edge { opacity: .45; }
+    .ribbon { font-size: 12px; padding: 14px 13px 17px; }
+    .tick { width: 22px; height: 22px; min-width: 22px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="book">
+
+  <!-- FRONT COVER -->
+  <div id="view-front" class="view">
+    <div class="cover" id="coverFront" title="open notebook">
+      <button class="ribbon r-pocket pos-r2" id="rPocketF" title="the pocket">pocket</button>
+      <button class="marker tail tail-r" id="mTailF" title="open at today"></button>
+      <div class="emblem" id="cEmblem"></div>
+      <h1 id="coverTitle"></h1>
+      <div class="hint">tap to open</div>
+      <div class="initials" id="cInitials"></div>
+    </div>
+
+  </div>
+
+  <!-- BACK COVER (inside, with pocket) -->
+  <div id="view-back" class="view" style="display:none">
+    <div class="cover back" id="coverBack">
+      <button class="ribbon r-cover pos-l1" id="rCoverB" title="front cover">cover</button>
+      <button class="marker tail tail-l" id="mTailB" title="back to today"></button>
+      <div class="pocket">
+        <h3>the pocket</h3>
+        <div class="pocket-note">things to not forget — for no particular day</div>
+        <div class="pocket-flash" id="pocketFlash"></div>
+        <div id="pocketList"></div>
+        <input id="pocketAdd" placeholder="+ tuck something away…" autocomplete="off">
+      </div>
+      <div class="back-msg" id="backMsg"></div>
+    </div>
+
+  </div>
+
+  <!-- PAGES -->
+  <div id="view-pages" class="view" style="display:none">
+    <button class="ribbon r-cover pos-l1" id="rCover" title="front cover">cover</button>
+    <button class="ribbon r-pocket pos-r1" id="rPocket" title="the pocket">pocket</button>
+    <div class="marker drape" id="mDrape" title="today's page"></div>
+    <button class="marker tail" id="mTail" title="pull to today"></button>
+    <div class="page-top">
+      <h2 id="title"></h2>
+    </div>
+    <div class="sub" id="subtitle"></div>
+    <input id="search" type="text" placeholder="search all days…" autocomplete="off">
+    <div id="page"></div>
+    <div class="edge left" id="edgeL" title="previous page"><span>‹</span></div>
+    <div class="edge right" id="edgeR" title="next page"><span>›</span></div>
+  </div>
+
+  <div class="cover-links"><span class="sync-status" id="syncStatus"></span><button id="customizeLink">customize</button></div>
+
+</div>
+
+<!-- CUSTOMIZE -->
+<div id="overlay">
+  <div id="panel">
+    <button class="close-x" id="closePanel">✕</button>
+    <h3>Customize your notebook</h3>
+
+    <div class="field">
+      <label>Cover title</label>
+      <input type="text" id="fTitle" maxlength="40">
+    </div>
+
+    <div class="field">
+      <label>Cover colour</label>
+      <div class="swatches" id="fColors"></div>
+    </div>
+
+    <div class="field">
+      <label>Emblem</label>
+      <div class="emblems" id="fEmblems"></div>
+    </div>
+
+    <div class="field">
+      <label>Initials (bottom corner, optional)</label>
+      <input type="text" id="fInitials" maxlength="6" placeholder="e.g. M.L.">
+    </div>
+
+    <div class="field">
+      <label>Paper</label>
+      <div class="papers" id="fPapers"></div>
+    </div>
+
+    <div class="field">
+      <label>Paper tint</label>
+      <div class="swatches" id="fTints"></div>
+    </div>
+
+    <div class="field">
+      <label>Back cover text</label>
+      <textarea id="fBack" maxlength="300"></textarea>
+    </div>
+
+    <div class="field">
+      <label>Backup</label>
+      <div class="backup-row">
+        <button id="fExport" class="bk-btn">export notebook</button>
+        <button id="fImport" class="bk-btn">import backup</button>
+        <input type="file" id="fImportFile" accept="application/json" style="display:none">
+      </div>
+      <div class="bk-info" id="bkInfo"></div>
+    </div>
+
+    <div class="field">
+      <label>Sync across devices (Supabase)</label>
+      <input type="text" id="fSyncUrl" placeholder="https://xxxx.supabase.co" autocomplete="off">
+      <input type="text" id="fSyncAnon" placeholder="anon public key" autocomplete="off">
+      <input type="text" id="fSyncKey" placeholder="notebook key — same on every device" autocomplete="off">
+      <div class="backup-row" style="margin-top:8px">
+        <button id="fSyncConnect" class="bk-btn">connect &amp; sync</button>
+        <button id="fSyncOff" class="bk-btn">turn off</button>
+      </div>
+      <div class="bk-info" id="syncInfo"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const KEY = 'daily-todo-v1';
+
+const COLORS = {
+  forest:     ['#3f5a4c', '#314a3e'],
+  burgundy:   ['#6e3b3b', '#572d2d'],
+  navy:       ['#34465e', '#28394d'],
+  charcoal:   ['#403e3b', '#302d2a'],
+  tan:        ['#a98058', '#8d6845'],
+  terracotta: ['#b15b3e', '#92492f']
+};
+const TINTS = { white: '#fcfcfa', cream: '#faf5e9', ivory: '#f5edd9' };
+const EMBLEMS = ['none', '✦', '❦', '◆', '✎', '☘'];
+const PAPERS = ['lined', 'grid', 'dots', 'plain'];
+
+const DEFAULT_PREFS = {
+  title: 'Daily to do',
+  coverColor: 'forest',
+  emblem: '✦',
+  initials: '',
+  paper: 'lined',
+  tint: 'cream',
+  backText: 'If found, please return to its owner.'
+};
+
+let data = load();
+let view = todayStr();
+let editingId = null;
+let reviewExpand = false;
+
+function load() {
+  let d;
+  try { d = JSON.parse(localStorage.getItem(KEY)) || {}; } catch { d = {}; }
+  if (!d.days) d.days = {};
+  if (!Array.isArray(d.pocket)) d.pocket = [];
+  d.pocket.forEach(i => { if (!i.created) i.created = Date.now(); });
+  if (!d.tombs) d.tombs = {};
+  const tombCut = Date.now() - 60 * 86400000;
+  Object.keys(d.tombs).forEach(k => { if (d.tombs[k] < tombCut) delete d.tombs[k]; });
+  d.prefs = Object.assign({}, DEFAULT_PREFS, d.prefs || {});
+  return d;
+}
+function save() { localStorage.setItem(KEY, JSON.stringify(data)); queueSync(); }
+
+function todayStr() {
+  const d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+function fmt(dateStr) {
+  const [y, m, d] = dateStr.split('-').map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
+}
+function shift(dateStr, days) {
+  const [y, m, d] = dateStr.split('-').map(Number);
+  const dt = new Date(y, m - 1, d + days);
+  return dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0') + '-' + String(dt.getDate()).padStart(2, '0');
+}
+function items(date) {
+  if (!data.days[date]) data.days[date] = [];
+  return data.days[date];
+}
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+
+/* ---------- todo actions ---------- */
+function addItem(date, text) {
+  items(date).push({ id: uid(), text: text.trim(), status: 'open', m: Date.now() });
+  save(); render();
+}
+function setStatus(date, id, status) {
+  const it = items(date).find(i => i.id === id);
+  if (it) { it.status = status; it.m = Date.now(); save(); render(); }
+}
+function removeItem(date, id) {
+  data.days[date] = items(date).filter(i => i.id !== id);
+  data.tombs[id] = Date.now();
+  save(); render();
+}
+function renameItem(date, id, text) {
+  const it = items(date).find(i => i.id === id);
+  if (it && text.trim()) { it.text = text.trim(); it.m = Date.now(); }
+  editingId = null; save(); render();
+}
+function carryOver(date, id) {
+  const it = items(date).find(i => i.id === id);
+  if (!it) return;
+  items(todayStr()).push({ id: uid(), text: it.text, status: 'open', m: Date.now() });
+  it.status = 'moved'; it.m = Date.now();
+  save(); render();
+}
+function dayToPocket(date, id) {
+  const it = items(date).find(i => i.id === id);
+  if (!it) return;
+  data.pocket.push({ id: uid(), text: it.text, created: Date.now(), m: Date.now() });
+  it.status = 'moved'; it.m = Date.now();
+  save(); render();
+}
+function moveToDate(date, id, target) {
+  const it = items(date).find(i => i.id === id);
+  if (!it) return;
+  items(target).push({ id: uid(), text: it.text, status: 'open', m: Date.now() });
+  it.status = 'moved'; it.m = Date.now();
+  save(); render();
+}
+function age(date) {
+  const [y, m, d] = date.split('-').map(Number);
+  return Math.round((new Date().setHours(0, 0, 0, 0) - new Date(y, m - 1, d).getTime()) / 86400000);
+}
+function reviewRow(date, it, extended) {
+  const row = document.createElement('div');
+  row.className = 'review-item';
+  const txt = document.createElement('span');
+  txt.className = 'rtext';
+  txt.textContent = it.text;
+  const dt = document.createElement('span');
+  dt.className = 'rdate' + (age(date) >= 7 ? ' stale' : '');
+  dt.textContent = extended ? age(date) + ' days' : 'yesterday';
+  row.append(txt, dt,
+    btn('→ today', () => carryOver(date, it.id)),
+    btn('✓ done', () => setStatus(date, it.id, 'done')),
+    btn('✕ drop', () => setStatus(date, it.id, 'dropped')));
+  if (extended) {
+    row.appendChild(btn('→ pocket', () => dayToPocket(date, it.id)));
+    const pick = document.createElement('input');
+    pick.type = 'date';
+    pick.className = 'rpick';
+    pick.title = 'give it a day';
+    pick.min = shift(todayStr(), 1);
+    pick.onchange = () => { if (pick.value) moveToDate(date, it.id, pick.value); };
+    row.appendChild(pick);
+  }
+  return row;
+}
+
+/* ---------- pocket (braindump) ---------- */
+let pocketEditing = null;
+
+function addPocket(text) {
+  data.pocket.push({ id: uid(), text: text.trim(), created: Date.now(), m: Date.now() });
+  save();
+}
+function removePocket(id) {
+  data.pocket = data.pocket.filter(i => i.id !== id);
+  data.tombs[id] = Date.now();
+  save(); renderPocket();
+}
+function renamePocket(id, text) {
+  const it = data.pocket.find(i => i.id === id);
+  if (it && text.trim()) { it.text = text.trim(); it.m = Date.now(); }
+  pocketEditing = null; save(); renderPocket();
+}
+function pocketToToday(id) {
+  const it = data.pocket.find(i => i.id === id);
+  if (!it) return;
+  items(todayStr()).push({ id: uid(), text: it.text, status: 'open', m: Date.now() });
+  data.pocket = data.pocket.filter(i => i.id !== id);
+  data.tombs[id] = Date.now();
+  save();
+  renderPocket();
+  pocketFlash('moved to today ✓');
+}
+
+let flashTimer = null;
+function pocketFlash(msg) {
+  const f = document.getElementById('pocketFlash');
+  f.textContent = msg;
+  f.classList.add('on');
+  clearTimeout(flashTimer);
+  flashTimer = setTimeout(() => f.classList.remove('on'), 1600);
+}
+
+function renderPocket() {
+  updateRibbons();
+  const list = document.getElementById('pocketList');
+  list.innerHTML = '';
+  data.pocket.forEach(it => {
+    const slip = document.createElement('div');
+    slip.className = 'slip';
+    const text = document.createElement('span');
+    text.className = 'text';
+    if (pocketEditing === it.id) {
+      const input = document.createElement('input');
+      input.value = it.text;
+      input.onkeydown = e => {
+        if (e.key === 'Enter') renamePocket(it.id, input.value);
+        if (e.key === 'Escape') { pocketEditing = null; renderPocket(); }
+      };
+      input.onblur = () => renamePocket(it.id, input.value);
+      text.appendChild(input);
+      setTimeout(() => { input.focus(); input.select(); }, 0);
+    } else {
+      text.textContent = it.text;
+      text.title = 'click to rename';
+      text.onclick = () => { pocketEditing = it.id; renderPocket(); };
+    }
+    const toToday = document.createElement('button');
+    toToday.className = 'act';
+    toToday.textContent = '→ today';
+    toToday.onclick = () => pocketToToday(it.id);
+    const del = document.createElement('button');
+    del.className = 'act';
+    del.textContent = '✕';
+    del.title = 'remove';
+    del.onclick = () => removePocket(it.id);
+    slip.append(text, toToday, del);
+    list.appendChild(slip);
+  });
+}
+
+function pastOpenItems() {
+  const today = todayStr();
+  const out = [];
+  Object.keys(data.days).sort().forEach(date => {
+    if (date < today) data.days[date].forEach(it => {
+      if (it.status === 'open' && it.text) out.push({ date, it });
+    });
+  });
+  return out;
+}
+
+/* ---------- rendering ---------- */
+const page = document.getElementById('page');
+const search = document.getElementById('search');
+
+function render() {
+  const keepAddFocus = document.activeElement && document.activeElement.id === 'add';
+  const prevAdd = document.getElementById('add');
+  if (prevAdd && prevAdd.value.trim() && prevAdd.dataset.date) {
+    items(prevAdd.dataset.date).push({ id: uid(), text: prevAdd.value.trim(), status: 'open', m: Date.now() });
+    prevAdd.value = '';
+    save();
+  }
+  document.getElementById('title').textContent = fmt(view);
+  const today = todayStr();
+  document.getElementById('subtitle').textContent = '';
+  updateRibbons();
+
+  if (search.value.trim()) { renderSearch(search.value.trim().toLowerCase()); return; }
+
+  page.innerHTML = '';
+
+  if (view === today) {
+    const past = pastOpenItems();
+    const yesterday = shift(today, -1);
+    const yest = past.filter(p => p.date === yesterday);
+    const older = past.filter(p => p.date < yesterday);
+    const tips = [];
+    const totalItems = Object.values(data.days).reduce((a, b) => a + b.length, 0);
+    const backupAge = data.lastBackup ? Math.floor((Date.now() - data.lastBackup) / 86400000) : null;
+    if (totalItems >= 10 && (backupAge === null || backupAge > 14)) {
+      tips.push(backupAge === null
+        ? 'this notebook has never been backed up — export it from customize'
+        : 'last backup was ' + backupAge + ' days ago — export from customize');
+    }
+    if (data.pocket.length) {
+      const pAge = Math.floor((Date.now() - Math.min(...data.pocket.map(i => i.created))) / 86400000);
+      if (pAge >= 14) tips.push('the pocket holds ' + data.pocket.length + ' item' + (data.pocket.length > 1 ? 's' : '') + ', the oldest from ' + pAge + ' days ago — flip back when you have a minute');
+    }
+    if (past.length || tips.length) {
+      const box = document.createElement('div');
+      box.className = 'review';
+      if (past.length) box.innerHTML = '<h3>from previous days — carry over, mark done, or let go</h3>';
+      yest.forEach(({ date, it }) => box.appendChild(reviewRow(date, it, false)));
+      if (older.length) {
+        const head = document.createElement('div');
+        head.className = 'older-head';
+        const tog = document.createElement('button');
+        tog.className = 'older-toggle';
+        tog.textContent = (reviewExpand ? '▾' : '▸') + ' older items (' + older.length + ')';
+        tog.onclick = () => { reviewExpand = !reviewExpand; render(); };
+        head.appendChild(tog);
+        if (reviewExpand) {
+          head.appendChild(btn('all → today', () => {
+            older.forEach(({ it }) => {
+              items(today).push({ id: uid(), text: it.text, status: 'open', m: Date.now() });
+              it.status = 'moved'; it.m = Date.now();
+            });
+            save(); render();
+          }));
+          head.appendChild(btn('✕ drop all', () => {
+            older.forEach(({ it }) => { it.status = 'dropped'; it.m = Date.now(); });
+            save(); render();
+          }));
+        }
+        box.appendChild(head);
+        if (reviewExpand) {
+          if (older.some(({ date }) => age(date) >= 7)) {
+            const note = document.createElement('div');
+            note.className = 'older-note';
+            note.textContent = 'some of these have waited a while — do them, give them a day, pocket them, or let them go';
+            box.appendChild(note);
+          }
+          older.forEach(({ date, it }) => box.appendChild(reviewRow(date, it, true)));
+        }
+      }
+      tips.forEach(t => {
+        const el = document.createElement('div');
+        el.className = 'review-tip';
+        el.textContent = t;
+        box.appendChild(el);
+      });
+      page.appendChild(box);
+    }
+  }
+
+  const sheet = document.createElement('div');
+  sheet.id = 'sheet';
+  sheet.className = 'paper-' + data.prefs.paper;
+  sheet.addEventListener('click', e => {
+    if (e.target !== sheet && e.target.className !== 'add-hint') return;
+    const a = document.getElementById('add');
+    if (a.value.trim()) {
+      const t = a.value;
+      a.value = '';
+      addItem(a.dataset.date, t);
+      document.getElementById('add').focus();
+    } else {
+      a.focus();
+    }
+  });
+
+  const list = document.createElement('ul');
+  const dayItems = items(view);
+  dayItems.forEach(it => list.appendChild(renderItem(view, it)));
+  sheet.appendChild(list);
+
+  const add = document.createElement('input');
+  add.id = 'add';
+  add.dataset.date = view;
+  add.placeholder = '+ add an item…';
+  add.autocomplete = 'off';
+  add.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && add.value.trim()) {
+      const t = add.value;
+      add.value = '';
+      if (e.shiftKey) { addPocket(t); render(); }
+      else addItem(add.dataset.date, t);
+    }
+  });
+  add.addEventListener('paste', e => {
+    const t = (e.clipboardData || window.clipboardData).getData('text');
+    if (t && t.includes('\n')) {
+      e.preventDefault();
+      if (add.value.trim()) {
+        items(add.dataset.date).push({ id: uid(), text: add.value.trim(), status: 'open', m: Date.now() });
+        add.value = '';
+      }
+      t.split(/\r?\n/).map(x => x.trim()).filter(Boolean)
+        .forEach(x => items(add.dataset.date).push({ id: uid(), text: x, status: 'open' }));
+      save(); render();
+    }
+  });
+  sheet.appendChild(add);
+
+  const hint = document.createElement('div');
+  hint.className = 'add-hint';
+  hint.textContent = 'enter adds here · shift + enter tucks into the pocket';
+  sheet.appendChild(hint);
+
+  page.appendChild(sheet);
+  if (keepAddFocus) add.focus();
+}
+
+function renderItem(date, it) {
+  const li = document.createElement('li');
+  li.className = 'item ' + it.status;
+
+  const tick = document.createElement('button');
+  tick.className = 'tick' + (it.status === 'done' ? ' checked' : '');
+  if (it.status === 'dropped') {
+    tick.onclick = () => setStatus(date, it.id, 'open');
+    tick.title = 'restore';
+  } else if (it.status !== 'moved') {
+    tick.onclick = () => setStatus(date, it.id, it.status === 'done' ? 'open' : 'done');
+  }
+
+  const text = document.createElement('span');
+  text.className = 'text';
+  if (editingId === it.id) {
+    const input = document.createElement('input');
+    input.value = it.text;
+    input.onkeydown = e => {
+      if (e.key === 'Enter') renameItem(date, it.id, input.value);
+      if (e.key === 'Escape') { editingId = null; render(); }
+    };
+    input.onblur = () => renameItem(date, it.id, input.value);
+    text.appendChild(input);
+    setTimeout(() => { input.focus(); input.select(); }, 0);
+  } else {
+    text.textContent = it.text;
+    if (it.status !== 'moved') {
+      text.onclick = () => { editingId = it.id; render(); };
+      text.title = 'click to rename';
+    }
+  }
+
+  const del = document.createElement('button');
+  del.className = 'del';
+  del.textContent = '✕';
+  del.title = it.status === 'dropped' ? 'remove for good' : 'cross out';
+  del.onclick = () => it.status === 'dropped'
+    ? removeItem(date, it.id)
+    : setStatus(date, it.id, 'dropped');
+
+  li.append(tick, text, del);
+  return li;
+}
+
+function renderSearch(q) {
+  document.getElementById('subtitle').textContent = 'search results';
+  page.innerHTML = '';
+  const wrap = document.createElement('div');
+  wrap.className = 'results';
+  let found = 0;
+  Object.keys(data.days).sort().reverse().forEach(date => {
+    const hits = data.days[date].filter(i => i.text.toLowerCase().includes(q));
+    if (!hits.length) return;
+    found += hits.length;
+    const group = document.createElement('div');
+    group.className = 'day-group';
+    const head = document.createElement('div');
+    head.className = 'day-head';
+    head.textContent = fmt(date) + (date === todayStr() ? ' — today' : '');
+    head.onclick = () => { search.value = ''; view = date; render(); };
+    group.appendChild(head);
+    const ul = document.createElement('ul');
+    hits.forEach(it => ul.appendChild(renderItem(date, it)));
+    group.appendChild(ul);
+    wrap.appendChild(group);
+  });
+  const phits = data.pocket.filter(i => i.text.toLowerCase().includes(q));
+  if (phits.length) {
+    found += phits.length;
+    const group = document.createElement('div');
+    group.className = 'day-group';
+    const head = document.createElement('div');
+    head.className = 'day-head';
+    head.textContent = 'in the pocket';
+    head.onclick = () => { search.value = ''; flip('fwd', () => show('back')); };
+    group.appendChild(head);
+    phits.forEach(it => {
+      const slip = document.createElement('div');
+      slip.className = 'slip';
+      const t = document.createElement('span');
+      t.className = 'text';
+      t.textContent = it.text;
+      slip.appendChild(t);
+      group.appendChild(slip);
+    });
+    wrap.appendChild(group);
+  }
+  if (!found) {
+    const e = document.createElement('div');
+    e.className = 'empty';
+    e.textContent = 'No matches.';
+    wrap.appendChild(e);
+  }
+  page.appendChild(wrap);
+}
+
+function btn(label, fn) {
+  const b = document.createElement('button');
+  b.textContent = label;
+  b.onclick = fn;
+  return b;
+}
+
+/* ---------- views & page flip ---------- */
+let flipping = false;
+
+function currentViewEl() {
+  const v = ['front', 'back', 'pages'].find(v =>
+    document.getElementById('view-' + v).style.display !== 'none');
+  return document.getElementById('view-' + v);
+}
+
+function flip(dir, apply) {
+  if (flipping) { return; }
+  flipping = true;
+  const el = currentViewEl();
+  el.classList.add(dir === 'fwd' ? 'flip-out-fwd' : 'flip-out-back');
+  setTimeout(() => {
+    el.classList.remove('flip-out-fwd', 'flip-out-back');
+    apply();
+    const nel = currentViewEl();
+    nel.classList.add(dir === 'fwd' ? 'flip-in-fwd' : 'flip-in-back');
+    setTimeout(() => {
+      nel.classList.remove('flip-in-fwd', 'flip-in-back');
+      flipping = false;
+    }, 260);
+  }, 180);
+}
+
+function hasEarlierContent(date) {
+  return Object.keys(data.days).some(d => d < date && data.days[d].length);
+}
+function goNext() { flip('fwd', () => { view = shift(view, 1); render(); }); }
+function goPrev() {
+  if (hasEarlierContent(view)) flip('back', () => { view = shift(view, -1); render(); });
+  else flip('back', () => show('front'));
+}
+
+function updateRibbons() {
+  const lbl = data.pocket.length ? 'pocket · ' + data.pocket.length : 'pocket';
+  document.getElementById('rPocket').textContent = lbl;
+  document.getElementById('rPocketF').textContent = lbl;
+  const t = todayStr();
+  document.getElementById('mDrape').style.display = view === t ? '' : 'none';
+  const tail = document.getElementById('mTail');
+  tail.style.display = view === t ? 'none' : '';
+  tail.classList.toggle('tail-r', view < t);
+  tail.classList.toggle('tail-l', view > t);
+}
+
+function jumpToday() {
+  const t = todayStr();
+  search.value = '';
+  if (view === t) { render(); return; }
+  flip(view < t ? 'fwd' : 'back', () => { view = t; render(); });
+}
+
+function show(name) {
+  ['front', 'back', 'pages'].forEach(v => {
+    document.getElementById('view-' + v).style.display = v === name ? '' : 'none';
+  });
+  try { sessionStorage.setItem('nb-view', name); } catch {}
+  if (name === 'pages') render();
+  if (name === 'back') renderPocket();
+  updateRibbons();
+}
+
+/* ---------- prefs ---------- */
+function applyPrefs() {
+  const p = data.prefs;
+  const c = COLORS[p.coverColor] || COLORS.forest;
+  document.documentElement.style.setProperty('--cover', c[0]);
+  document.documentElement.style.setProperty('--cover-dark', c[1]);
+  document.documentElement.style.setProperty('--tint', TINTS[p.tint] || TINTS.cream);
+  document.getElementById('coverTitle').textContent = p.title || 'Daily to do';
+  const em = document.getElementById('cEmblem');
+  em.textContent = p.emblem === 'none' ? '' : p.emblem;
+  em.style.display = p.emblem === 'none' ? 'none' : '';
+  document.getElementById('cInitials').textContent = p.initials;
+  document.getElementById('backMsg').textContent = p.backText;
+  document.title = p.title || 'Daily to do';
+}
+
+/* ---------- customize panel ---------- */
+const overlay = document.getElementById('overlay');
+
+function buildPanel() {
+  const p = data.prefs;
+
+  document.getElementById('fTitle').value = p.title;
+  document.getElementById('fInitials').value = p.initials;
+  document.getElementById('fBack').value = p.backText;
+
+  const colors = document.getElementById('fColors');
+  colors.innerHTML = '';
+  Object.keys(COLORS).forEach(name => {
+    const s = document.createElement('div');
+    s.className = 'swatch' + (p.coverColor === name ? ' sel' : '');
+    s.style.background = 'linear-gradient(160deg, ' + COLORS[name][0] + ', ' + COLORS[name][1] + ')';
+    s.title = name;
+    s.onclick = () => { p.coverColor = name; commit(); };
+    colors.appendChild(s);
+  });
+
+  const embs = document.getElementById('fEmblems');
+  embs.innerHTML = '';
+  EMBLEMS.forEach(e => {
+    const b = document.createElement('button');
+    b.textContent = e === 'none' ? '—' : e;
+    b.title = e;
+    b.className = p.emblem === e ? 'sel' : '';
+    b.onclick = () => { p.emblem = e; commit(); };
+    embs.appendChild(b);
+  });
+
+  const papers = document.getElementById('fPapers');
+  papers.innerHTML = '';
+  PAPERS.forEach(name => {
+    const o = document.createElement('div');
+    o.className = 'paper-opt p-' + name + (p.paper === name ? ' sel' : '');
+    const lbl = document.createElement('span');
+    lbl.textContent = name;
+    o.appendChild(lbl);
+    o.onclick = () => { p.paper = name; commit(); };
+    papers.appendChild(o);
+  });
+
+  const tints = document.getElementById('fTints');
+  tints.innerHTML = '';
+  Object.keys(TINTS).forEach(name => {
+    const s = document.createElement('div');
+    s.className = 'swatch' + (p.tint === name ? ' sel' : '');
+    s.style.background = TINTS[name];
+    s.style.boxShadow = 'inset 0 0 0 1px rgba(0,0,0,.15)';
+    s.title = name;
+    s.onclick = () => { p.tint = name; commit(); };
+    tints.appendChild(s);
+  });
+
+  document.getElementById('fSyncUrl').value = sync.url || '';
+  document.getElementById('fSyncAnon').value = sync.anon || '';
+  document.getElementById('fSyncKey').value = sync.key || '';
+  document.getElementById('syncInfo').textContent = syncConfigured()
+    ? 'sync is on — this key identifies your notebook, use it on every device'
+    : 'sync is off';
+
+  const bk = document.getElementById('bkInfo');
+  bk.textContent = data.lastBackup
+    ? 'last backup: ' + Math.floor((Date.now() - data.lastBackup) / 86400000) + ' days ago'
+    : 'last backup: never';
+
+  function commit() { data.prefsM = Date.now(); save(); applyPrefs(); buildPanel(); render(); }
+}
+
+document.getElementById('fExport').onclick = () => {
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'daily-todo-backup-' + todayStr() + '.json';
+  a.click();
+  URL.revokeObjectURL(a.href);
+  data.lastBackup = Date.now();
+  save(); buildPanel();
+};
+document.getElementById('fImport').onclick = () => document.getElementById('fImportFile').click();
+document.getElementById('fImportFile').addEventListener('change', e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    try {
+      const d2 = JSON.parse(r.result);
+      if (!d2 || typeof d2.days !== 'object') throw 0;
+      if (!confirm('Replace the whole notebook with this backup?')) return;
+      localStorage.setItem(KEY, JSON.stringify(d2));
+      data = load();
+      applyPrefs(); buildPanel(); render();
+    } catch (err) {
+      if (err !== undefined) alert('That file does not look like a notebook backup.');
+    }
+  };
+  r.readAsText(f);
+  e.target.value = '';
+});
+
+/* ---------- sync ---------- */
+const SYNCKEY = 'daily-todo-sync-v1';
+let sync = {};
+try { sync = JSON.parse(localStorage.getItem(SYNCKEY)) || {}; } catch { sync = {}; }
+function saveSync() { localStorage.setItem(SYNCKEY, JSON.stringify(sync)); }
+function syncConfigured() { return !!(sync.url && sync.anon && sync.key); }
+
+let syncTimer = null, syncing = false;
+function setSyncStatus(t) {
+  const el = document.getElementById('syncStatus');
+  if (el) el.textContent = t;
+}
+function queueSync() {
+  if (!syncConfigured()) return;
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(syncNow, 1500);
+}
+
+function mergeNotebooks(a, b) {
+  const out = {
+    days: {}, pocket: [],
+    tombs: Object.assign({}, a.tombs || {}, b.tombs || {}),
+    prefsM: Math.max(a.prefsM || 0, b.prefsM || 0),
+    lastBackup: Math.max(a.lastBackup || 0, b.lastBackup || 0) || undefined,
+    prefs: ((a.prefsM || 0) >= (b.prefsM || 0) ? a.prefs : b.prefs) || a.prefs || b.prefs
+  };
+  const dates = new Set(Object.keys(a.days || {}).concat(Object.keys(b.days || {})));
+  dates.forEach(dt => {
+    const map = new Map();
+    ((a.days || {})[dt] || []).concat((b.days || {})[dt] || []).forEach(it => {
+      const ex = map.get(it.id);
+      if (!ex || (it.m || 0) > (ex.m || 0)) map.set(it.id, it);
+    });
+    const arr = [...map.values()].filter(it => !out.tombs[it.id]);
+    if (arr.length) out.days[dt] = arr;
+  });
+  const pm = new Map();
+  (a.pocket || []).concat(b.pocket || []).forEach(it => {
+    const ex = pm.get(it.id);
+    if (!ex || (it.m || 0) > (ex.m || 0)) pm.set(it.id, it);
+  });
+  out.pocket = [...pm.values()].filter(it => !out.tombs[it.id]);
+  return out;
+}
+
+async function pullRemote() {
+  const r = await fetch(sync.url + '/rest/v1/notebook?id=eq.' + encodeURIComponent(sync.key) + '&select=data', {
+    headers: { apikey: sync.anon, Authorization: 'Bearer ' + sync.anon }
+  });
+  if (!r.ok) throw new Error('pull ' + r.status);
+  const rows = await r.json();
+  return rows.length ? rows[0].data : null;
+}
+async function pushRemote() {
+  const r = await fetch(sync.url + '/rest/v1/notebook', {
+    method: 'POST',
+    headers: {
+      apikey: sync.anon, Authorization: 'Bearer ' + sync.anon,
+      'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates'
+    },
+    body: JSON.stringify([{ id: sync.key, data: data, updated_at: new Date().toISOString() }])
+  });
+  if (!r.ok) throw new Error('push ' + r.status);
+}
+async function syncNow() {
+  if (!syncConfigured() || syncing) return;
+  syncing = true;
+  setSyncStatus('syncing…');
+  try {
+    const remote = await pullRemote();
+    if (remote) {
+      const merged = mergeNotebooks(remote, data);
+      localStorage.setItem(KEY, JSON.stringify(merged));
+      data = load();
+      applyPrefs();
+      if (document.getElementById('view-pages').style.display !== 'none') render();
+      else updateRibbons();
+      if (document.getElementById('view-back').style.display !== 'none') renderPocket();
+    }
+    await pushRemote();
+    setSyncStatus('synced');
+  } catch (err) {
+    setSyncStatus('offline');
+  }
+  syncing = false;
+}
+
+document.getElementById('fSyncConnect').onclick = async () => {
+  const url = document.getElementById('fSyncUrl').value.trim().replace(/\/+$/, '');
+  const anon = document.getElementById('fSyncAnon').value.trim();
+  let key = document.getElementById('fSyncKey').value.trim();
+  if (!url || !anon) {
+    document.getElementById('syncInfo').textContent = 'need the project URL and the anon key';
+    return;
+  }
+  if (!key) {
+    key = uid() + uid() + uid();
+    document.getElementById('fSyncKey').value = key;
+  }
+  sync = { url, anon, key };
+  saveSync();
+  document.getElementById('syncInfo').textContent = 'connecting…';
+  await syncNow();
+  document.getElementById('syncInfo').textContent =
+    document.getElementById('syncStatus').textContent === 'synced'
+      ? 'connected — copy the notebook key to your other devices'
+      : 'could not reach the project — check the URL and key';
+};
+document.getElementById('fSyncOff').onclick = () => {
+  sync = {};
+  saveSync();
+  setSyncStatus('');
+  buildPanel();
+};
+
+document.getElementById('fTitle').addEventListener('input', e => { data.prefs.title = e.target.value; data.prefsM = Date.now(); save(); applyPrefs(); });
+document.getElementById('fInitials').addEventListener('input', e => { data.prefs.initials = e.target.value; data.prefsM = Date.now(); save(); applyPrefs(); });
+document.getElementById('fBack').addEventListener('input', e => { data.prefs.backText = e.target.value; data.prefsM = Date.now(); save(); applyPrefs(); });
+
+function openPanel() { buildPanel(); overlay.classList.add('open'); }
+function closePanel() { overlay.classList.remove('open'); }
+
+document.getElementById('customizeLink').onclick = openPanel;
+document.getElementById('closePanel').onclick = closePanel;
+overlay.addEventListener('click', e => { if (e.target === overlay) closePanel(); });
+
+/* ---------- wiring ---------- */
+document.getElementById('coverFront').onclick = () => flip('fwd', () => { view = todayStr(); show('pages'); });
+document.getElementById('pocketAdd').addEventListener('keydown', e => {
+  if (e.key === 'Enter' && e.target.value.trim()) {
+    addPocket(e.target.value);
+    e.target.value = '';
+    renderPocket();
+  }
+});
+document.getElementById('rPocketF').onclick = e => { e.stopPropagation(); flip('fwd', () => show('back')); };
+document.getElementById('rCoverB').onclick = () => flip('back', () => show('front'));
+document.getElementById('mTailB').onclick = () => flip('back', () => { view = todayStr(); show('pages'); });
+document.getElementById('rCover').onclick = () => flip('back', () => show('front'));
+document.getElementById('rPocket').onclick = () => flip('fwd', () => show('back'));
+document.getElementById('mTail').onclick = jumpToday;
+document.getElementById('mTailF').onclick = e => { e.stopPropagation(); flip('fwd', () => { view = todayStr(); show('pages'); }); };
+document.getElementById('edgeL').onclick = goPrev;
+document.getElementById('edgeR').onclick = goNext;
+search.addEventListener('input', render);
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { closePanel(); return; }
+  const tag = (document.activeElement || {}).tagName;
+  if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+  const v = ['front', 'back', 'pages'].find(n =>
+    document.getElementById('view-' + n).style.display !== 'none');
+  if (v === 'pages') {
+    if (e.key === 'ArrowRight') goNext();
+    if (e.key === 'ArrowLeft') goPrev();
+  } else if (v === 'front') {
+    if (e.key === 'ArrowRight' || e.key === 'Enter') flip('fwd', () => { view = todayStr(); show('pages'); });
+  } else if (v === 'back') {
+    if (e.key === 'ArrowLeft') flip('back', () => { view = todayStr(); show('pages'); });
+  }
+});
+
+window.addEventListener('beforeunload', () => {
+  const a = document.getElementById('add');
+  if (a && a.value.trim() && a.dataset.date) {
+    items(a.dataset.date).push({ id: uid(), text: a.value.trim(), status: 'open', m: Date.now() });
+    save();
+  }
+  const pa = document.getElementById('pocketAdd');
+  if (pa && pa.value.trim()) {
+    data.pocket.push({ id: uid(), text: pa.value.trim(), created: Date.now(), m: Date.now() });
+    save();
+  }
+});
+
+/* ---------- init ---------- */
+applyPrefs();
+const hasInk = Object.keys(data.days).some(k => data.days[k].length) || data.pocket.length > 0;
+show(hasInk ? 'pages' : 'front');
+if (syncConfigured()) syncNow();
+document.addEventListener('visibilitychange', () => { if (!document.hidden) syncNow(); });
+window.addEventListener('focus', () => syncNow());
+</script>
+</body>
+</html>
