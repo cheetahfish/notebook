@@ -161,10 +161,12 @@
   .review-item .rtext { flex: 1; min-width: 120px; }
   .review-item .rdate { color: #a39657; font-size: 12px; }
   .review-item button {
-    background: rgba(255,255,255,.5); border: 1px solid #e0d49a; border-radius: 4px;
+    background: #fff; border: 1px solid #cdbf8a; border-radius: 4px;
     cursor: pointer; font: inherit; font-size: 12px;
-    color: #6b6240; padding: 2px 8px;
+    color: #6b6240; padding: 3px 9px;
+    box-shadow: 0 1px 1px rgba(90,80,40,.2);
   }
+  .review-item button:active { transform: translateY(1px); box-shadow: none; }
   .review-item button:hover { border-color: var(--accent); color: var(--accent); }
   .older-head { display: flex; align-items: center; gap: 8px; margin: 8px 0 2px; }
   .older-toggle { background: none; border: none; cursor: pointer; font: inherit; font-size: 13px; font-style: italic; color: #8c7f4e; padding: 2px 0; }
@@ -338,10 +340,12 @@
   .slip:nth-child(even) { transform: rotate(.4deg); }
   .slip .text { flex: 1; cursor: text; word-break: break-word; }
   .slip .act {
-    background: none; border: 1px solid #e0d8c0; border-radius: 4px;
+    background: #fff; border: 1px solid #cfc3a2; border-radius: 4px;
     cursor: pointer; font: inherit; font-size: 12px;
-    color: #6b6240; padding: 2px 8px;
+    color: #6b6240; padding: 3px 9px;
+    box-shadow: 0 1px 1px rgba(60,50,20,.15);
   }
+  .slip .act:active { transform: translateY(1px); box-shadow: none; }
   .slip .act:hover { border-color: var(--accent); color: var(--accent); }
   #pocketAdd {
     width: 100%; border: none; border-bottom: 1px solid rgba(90,70,40,.3);
@@ -374,40 +378,75 @@
   #panel h3 { font-size: 18px; font-weight: normal; margin-bottom: 18px; }
   #panel .close-x {
     float: right; background: none; border: none; cursor: pointer;
-    font-size: 16px; color: var(--muted);
+    font-size: 16px; color: var(--muted); padding: 4px 9px; border-radius: 6px;
   }
+  #panel .close-x:hover { color: var(--ink); background: #f0ece1; }
   .field { margin-bottom: 18px; }
-  .field label { display: block; font-size: 12px; font-style: italic; color: var(--muted); margin-bottom: 6px; }
+  .field label {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 11px; letter-spacing: .8px; text-transform: uppercase;
+    font-style: normal; color: #8a8475; margin-bottom: 7px;
+  }
   .field input[type=text], .field textarea {
     width: 100%; font: inherit; font-size: 15px;
     border: 1px solid var(--line); border-radius: 5px;
     padding: 6px 9px; background: #fff; color: var(--ink); outline: none;
   }
   .field input[type=text] + input[type=text] { margin-top: 8px; }
+  .field input[type=text]:focus, .field textarea:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px rgba(74,107,93,.15);
+  }
   .sync-status { font-size: 12px; font-style: italic; color: var(--muted); align-self: center; display: inline-flex; align-items: center; gap: 5px; }
   .sync-status .dot { width: 7px; height: 7px; border-radius: 50%; background: #8aa896; }
   .sync-status .dot.off { background: #c2814f; }
   .field textarea { resize: vertical; min-height: 60px; }
+  .info-btn {
+    flex: none;
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 16px; height: 16px; padding: 0; line-height: 1;
+    border-radius: 50%; border: 1px solid #b5af9e; background: #fff;
+    color: #8a8475; font-size: 11px; font-family: Georgia, serif; font-style: italic;
+    cursor: pointer; text-transform: none; letter-spacing: 0;
+  }
+  .info-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .help-box {
+    display: none; background: #f3efe2; border-left: 3px solid var(--accent);
+    border-radius: 0 6px 6px 0; padding: 9px 12px; margin: 2px 0 10px;
+    font-size: 13px; font-style: italic; color: #6f6a5c; line-height: 1.5;
+  }
+  .help-box.open { display: block; }
   .swatches { display: flex; gap: 10px; flex-wrap: wrap; }
   .swatch {
     width: 34px; height: 34px; border-radius: 50%;
     cursor: pointer; border: 2px solid transparent;
     box-shadow: inset 0 -4px 8px rgba(0,0,0,.25);
   }
-  .swatch.sel { border-color: var(--ink); }
+  .swatch { transition: transform .1s; }
+  .swatch-wrap { display: flex; flex-direction: column; align-items: center; gap: 5px; cursor: pointer; }
+  .swatch-wrap span { font-size: 10px; color: var(--muted); }
+  .swatch-wrap:hover .swatch { transform: scale(1.1); }
+  .swatch.sel {
+    border-color: transparent;
+    box-shadow: inset 0 -4px 8px rgba(0,0,0,.25), 0 0 0 2px #fdfbf5, 0 0 0 4px var(--accent);
+  }
+  .swatch.light { box-shadow: inset 0 0 0 1px rgba(0,0,0,.18); }
+  .swatch.light.sel { box-shadow: inset 0 0 0 1px rgba(0,0,0,.18), 0 0 0 2px #fdfbf5, 0 0 0 4px var(--accent); }
   .emblems { display: flex; gap: 8px; flex-wrap: wrap; }
   .emblems button {
     width: 38px; height: 38px; font-size: 17px;
     background: #fff; border: 1px solid var(--line); border-radius: 6px; cursor: pointer;
     color: var(--ink);
   }
-  .emblems button.sel { border-color: var(--accent); background: #eef2ee; }
+  .emblems button:hover { border-color: var(--accent); }
+  .emblems button.sel { border-color: var(--accent); background: #eef2ee; box-shadow: 0 0 0 1px var(--accent); }
   .papers { display: flex; gap: 10px; }
   .paper-opt {
     width: 56px; height: 64px; border: 1px solid var(--line); border-radius: 4px;
     cursor: pointer; background-color: #fff; position: relative;
   }
-  .paper-opt.sel { border: 2px solid var(--accent); }
+  .paper-opt:hover { border-color: var(--accent); }
+  .paper-opt.sel { border: 2px solid var(--accent); box-shadow: 0 0 0 1px var(--accent); }
   .paper-opt span {
     position: absolute; bottom: -18px; left: 0; right: 0;
     font-size: 10px; color: var(--muted); text-align: center;
@@ -418,17 +457,46 @@
   .p-dots { background-image: radial-gradient(rgba(100,110,120,.45) 1px, transparent 1.2px); background-size: 8px 8px; }
 
   .backup-row { display: flex; gap: 10px; }
-  .bk-btn { background: #fff; border: 1px solid var(--line); border-radius: 6px; cursor: pointer; font: inherit; font-size: 13px; padding: 6px 12px; color: var(--ink); }
+  .bk-btn {
+    background: #fff; border: 1.5px solid #b5af9e; border-radius: 6px;
+    cursor: pointer; font: inherit; font-size: 13px; padding: 7px 14px; color: var(--ink);
+    box-shadow: 0 1px 2px rgba(60,50,30,.15);
+  }
   .bk-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .bk-btn:active { transform: translateY(1px); box-shadow: none; }
+  .bk-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .bk-btn.primary:hover { background: #3d5a4e; border-color: #3d5a4e; color: #fff; }
   .bk-info { font-size: 12px; font-style: italic; color: var(--muted); margin-top: 6px; }
 
+  button, .edge, .ribbon, .marker, .tick, .swatch, .paper-opt { touch-action: manipulation; }
+
   @media (hover: none) {
-    .del { color: var(--muted); }
-    .edge { opacity: .45; }
+    body { padding: 14px 8px 48px; }
+    #view-pages { padding: 54px 18px 42px 26px; }
+    .edge { display: none; }                 /* swipe flips pages on touch */
+    .del { color: var(--muted); font-size: 17px; padding: 0 10px; }
     .ribbon { font-size: 12px; padding: 14px 13px 17px; }
-    .tick { width: 22px; height: 22px; min-width: 22px; }
-    li.item .tick { margin-top: 5px; }
-    #search, #pocketAdd, .text input, .slip .text input { font-size: 16px; }
+    .tick { width: 24px; height: 24px; min-width: 24px; }
+    li.item .tick { margin-top: 4px; }
+    #search, #pocketAdd, .text input, .slip .text input,
+    .field input[type=text], .field textarea { font-size: 16px; }
+    .review-item button, .slip .act { font-size: 13px; padding: 6px 10px; }
+    .rpick { font-size: 14px; padding: 4px 6px; }
+    .older-toggle { padding: 8px 0; }
+    .cover-links button { padding: 10px 12px; }
+    /* customize becomes a bottom sheet */
+    #overlay { padding: 0; align-items: flex-end; }
+    #panel {
+      max-width: none; border-radius: 16px 16px 0 0;
+      max-height: 92vh; padding: 20px 20px 40px;
+    }
+    #panel .close-x { font-size: 22px; padding: 4px 12px; }
+    .info-btn { width: 22px; height: 22px; font-size: 13px; }
+    .swatch { width: 42px; height: 42px; }
+    .emblems button { width: 46px; height: 46px; font-size: 20px; }
+    .paper-opt { width: 64px; height: 72px; }
+    .papers { margin-bottom: 26px; }
+    .bk-btn { padding: 10px 14px; }
   }
 </style>
 </head>
@@ -528,9 +596,10 @@
     </div>
 
     <div class="field">
-      <label>Backup</label>
+      <label>Backup <button class="info-btn" data-help="helpBackup" type="button">i</button></label>
+      <div class="help-box" id="helpBackup">Export downloads the whole notebook as a file — keep it somewhere safe. Import replaces this notebook with the contents of a previously exported file.</div>
       <div class="backup-row">
-        <button id="fExport" class="bk-btn">export notebook</button>
+        <button id="fExport" class="bk-btn primary">export notebook</button>
         <button id="fImport" class="bk-btn">import backup</button>
         <input type="file" id="fImportFile" accept="application/json" style="display:none">
       </div>
@@ -538,12 +607,13 @@
     </div>
 
     <div class="field">
-      <label>Sync across devices (Supabase)</label>
+      <label>Sync across devices <button class="info-btn" data-help="helpSync" type="button">i</button></label>
+      <div class="help-box" id="helpSync">Your notebook is stored in your own free Supabase project. Find the project URL and the anon public key under Project Settings → API in the Supabase dashboard. The notebook key is created here the first time you connect — copy it and enter the <em>same</em> key on each of your devices; that is what makes them share one notebook. Treat all three values like passwords.</div>
       <input type="text" id="fSyncUrl" placeholder="https://xxxx.supabase.co" autocomplete="off">
       <input type="text" id="fSyncAnon" placeholder="anon public key" autocomplete="off">
       <input type="text" id="fSyncKey" placeholder="notebook key — same on every device" autocomplete="off">
       <div class="backup-row" style="margin-top:8px">
-        <button id="fSyncConnect" class="bk-btn">connect &amp; sync</button>
+        <button id="fSyncConnect" class="bk-btn primary">connect &amp; sync</button>
         <button id="fSyncOff" class="bk-btn">turn off</button>
       </div>
       <div class="bk-info" id="syncInfo"></div>
@@ -906,7 +976,9 @@ function render() {
 
   const hint = document.createElement('div');
   hint.className = 'add-hint';
-  hint.textContent = 'enter adds here · shift + enter tucks into the pocket';
+  hint.textContent = IS_TOUCH
+    ? 'return adds a line · someday-things go in the pocket'
+    : 'enter adds here · shift + enter tucks into the pocket';
   sheet.appendChild(hint);
 
   page.appendChild(sheet);
@@ -1110,12 +1182,16 @@ function buildPanel() {
   const colors = document.getElementById('fColors');
   colors.innerHTML = '';
   Object.keys(COLORS).forEach(name => {
+    const wrap = document.createElement('div');
+    wrap.className = 'swatch-wrap';
     const s = document.createElement('div');
     s.className = 'swatch' + (p.coverColor === name ? ' sel' : '');
     s.style.background = 'linear-gradient(160deg, ' + COLORS[name][0] + ', ' + COLORS[name][1] + ')';
-    s.title = name;
-    s.onclick = () => { p.coverColor = name; commit(); };
-    colors.appendChild(s);
+    const lbl = document.createElement('span');
+    lbl.textContent = name;
+    wrap.append(s, lbl);
+    wrap.onclick = () => { p.coverColor = name; commit(); };
+    colors.appendChild(wrap);
   });
 
   const embs = document.getElementById('fEmblems');
@@ -1144,13 +1220,16 @@ function buildPanel() {
   const tints = document.getElementById('fTints');
   tints.innerHTML = '';
   Object.keys(TINTS).forEach(name => {
+    const wrap = document.createElement('div');
+    wrap.className = 'swatch-wrap';
     const s = document.createElement('div');
-    s.className = 'swatch' + (p.tint === name ? ' sel' : '');
+    s.className = 'swatch light' + (p.tint === name ? ' sel' : '');
     s.style.background = TINTS[name];
-    s.style.boxShadow = 'inset 0 0 0 1px rgba(0,0,0,.15)';
-    s.title = name;
-    s.onclick = () => { p.tint = name; commit(); };
-    tints.appendChild(s);
+    const lbl = document.createElement('span');
+    lbl.textContent = name;
+    wrap.append(s, lbl);
+    wrap.onclick = () => { p.tint = name; commit(); };
+    tints.appendChild(wrap);
   });
 
   document.getElementById('fSyncUrl').value = sync.url || '';
@@ -1371,6 +1450,14 @@ document.getElementById('fTitle').addEventListener('input', e => { data.prefs.ti
 document.getElementById('fInitials').addEventListener('input', e => { data.prefs.initials = e.target.value; data.prefsM = Date.now(); save(); applyPrefs(); });
 document.getElementById('fBack').addEventListener('input', e => { data.prefs.backText = e.target.value; data.prefsM = Date.now(); save(); applyPrefs(); });
 
+document.querySelectorAll('.info-btn').forEach(b => {
+  b.onclick = e => {
+    e.preventDefault();
+    e.stopPropagation();
+    document.getElementById(b.dataset.help).classList.toggle('open');
+  };
+});
+
 function openPanel() { buildPanel(); overlay.classList.add('open'); }
 function closePanel() { overlay.classList.remove('open'); }
 
@@ -1426,6 +1513,28 @@ window.addEventListener('beforeunload', () => {
     save();
   }
 });
+
+/* ---------- touch: swipe flips pages ---------- */
+const IS_TOUCH = window.matchMedia && window.matchMedia('(hover: none)').matches;
+let swX = 0, swY = 0, swOk = false;
+document.addEventListener('touchstart', e => {
+  if (e.touches.length !== 1) { swOk = false; return; }
+  swOk = !(e.target.closest && e.target.closest('#overlay'));
+  swX = e.touches[0].clientX;
+  swY = e.touches[0].clientY;
+}, { passive: true });
+document.addEventListener('touchend', e => {
+  if (!swOk) return;
+  const dx = e.changedTouches[0].clientX - swX;
+  const dy = e.changedTouches[0].clientY - swY;
+  if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+  if (userIsTyping()) return;
+  const v = ['front', 'back', 'pages'].find(x =>
+    document.getElementById('view-' + x).style.display !== 'none');
+  if (v === 'pages') { if (dx < 0) goNext(); else goPrev(); }
+  else if (v === 'front' && dx < 0) flip('fwd', () => { view = todayStr(); show('pages'); });
+  else if (v === 'back' && dx > 0) flip('back', () => { view = todayStr(); show('pages'); });
+}, { passive: true });
 
 /* ---------- init ---------- */
 applyPrefs();
